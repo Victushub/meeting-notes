@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meeting Notes</title>
+  <style>
+    :root {
+      --bg: #1a1a2e;
+      --surface: #16213e;
+      --surface-hover: #1a2847;
+      --primary: #4fc3f7;
+      --primary-dark: #0288d1;
+      --danger: #ef5350;
+      --success: #66bb6a;
+      --warning: #ffa726;
+      --text: #e0e0e0;
+      --text-muted: #9e9e9e;
+      --border: #2a3a5e;
+      --radius: 8px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    .header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header h1 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .header .logo {
+      font-size: 20px;
+    }
+
+    .status-badge {
+      margin-left: auto;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .status-badge.connected { background: rgba(102, 187, 106, 0.2); color: var(--success); }
+    .status-badge.disconnected { background: rgba(239, 83, 80, 0.2); color: var(--danger); }
+    .status-badge.recording { background: rgba(239, 83, 80, 0.2); color: var(--danger); animation: pulse 1.5s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .content {
+      padding: 16px;
+    }
+
+    /* Recording controls */
+    .record-section {
+      margin-bottom: 24px;
+    }
+
+    .record-section input {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .record-section input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: var(--primary-dark);
+      color: white;
+    }
+    .btn-primary:hover { background: var(--primary); color: #000; }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+    .btn-danger:hover { opacity: 0.85; }
+
+    .btn-success {
+      background: var(--success);
+      color: #000;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Timer */
+    .timer {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--danger);
+      margin: 12px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Meetings list */
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .btn-icon {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 8px;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+
+    .btn-icon:hover {
+      background: rgba(239, 83, 80, 0.15);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .meeting-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .meeting-card:hover {
+      background: var(--surface-hover);
+    }
+
+    .meeting-card .title {
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .meeting-card .meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .meeting-card .status {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .status-transcribed { background: rgba(255, 167, 38, 0.2); color: var(--warning); }
+    .status-processed { background: rgba(102, 187, 106, 0.2); color: var(--success); }
+    .status-processing { background: rgba(79, 195, 247, 0.2); color: var(--primary); }
+
+    /* Meeting detail view */
+    .detail-view {
+      display: none;
+    }
+
+    .detail-view.active {
+      display: block;
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 4px 0;
+      margin-bottom: 12px;
+    }
+
+    .detail-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .detail-date {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .summary-section {
+      margin-bottom: 16px;
+    }
+
+    .summary-section h3 {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+
+    .summary-section ul {
+      padding-left: 16px;
+    }
+
+    .summary-section li {
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+
+    .summary-section p {
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .transcript-toggle {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-top: 16px;
+    }
+
+    .transcript-toggle summary {
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .transcript-toggle pre {
+      margin-top: 8px;
+      white-space: pre-wrap;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="logo">🎙️</span>
+    <h1>Meeting Notes</h1>
+    <span id="statusBadge" class="status-badge disconnected">Checking...</span>
+  </div>
+
+  <div class="content">
+    <!-- Main view: record + meetings list -->
+    <div id="mainView">
+      <div class="record-section">
+        <input type="text" id="meetingTitle" placeholder="Meeting title (optional)">
+        <button id="recordBtn" class="btn btn-primary">
+          ⏺ Start Recording
+        </button>
+        <div id="recordingControls" style="display: none;">
+          <div class="timer" id="timer">00:00:00</div>
+          <button id="stopBtn" class="btn btn-danger">
+            ⏹ Stop & Transcribe
+          </button>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Past Meetings</div>
+        <button id="clearAllBtn" class="btn-icon" title="Clear all meetings">🗑️</button>
+      </div>
+      <div id="meetingsList">
+        <div class="empty-state">
+          <div class="icon">📝</div>
+          <p>No meetings yet.<br>Start recording on Google Meet!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail view: single meeting -->
+    <div id="detailView" class="detail-view">
+      <button class="back-btn" id="backBtn">← Back to meetings</button>
+      <div class="detail-title" id="detailTitle"></div>
+      <div class="detail-date" id="detailDate"></div>
+
+      <button id="processBtn" class="btn btn-primary" style="margin-bottom: 16px;">
+        🚀 Process with Kiro
+      </button>
+
+      <div id="summaryContent"></div>
+
+      <details class="transcript-toggle">
+        <summary>View Transcript</summary>
+        <pre id="transcriptContent"></pre>
+      </details>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

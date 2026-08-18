@@ -1,0 +1,14 @@
+services:
+  meeting-notes:
+    build: ./backend
+    container_name: meeting-notes-backend
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - WHISPER_MODEL=small
+      - KIRO_WEBHOOK_URL=${KIRO_WEBHOOK_URL:-}
+      - DATA_DIR=/app/data
+    restart: unless-stopped
+    mem_limit: 3g

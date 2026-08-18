@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Database
+*.db
+
+# Whisper models (downloaded on first run)
+*.pt
+
+# OS
+.DS_Store
+
+# Data volume
+data/
+
+# Extension packaging (private key)
+*.pem
+*.crx
