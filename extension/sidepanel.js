@@ -319,9 +319,12 @@ async function loadMeetings() {
       });
       const statusLabel = {
         recording: "Recording...",
+        needs_transcription: "⚠️ Needs transcription",
+        transcribing: "Transcribing...",
         transcribed: "Ready to process",
         processing: "Processing...",
         processed: "✓ Processed",
+        failed: "❌ Failed",
       }[m.status] || m.status;
 
       return `
@@ -359,9 +362,19 @@ async function openMeetingDetail(meetingId) {
     processBtn.style.display = "block";
     processBtn.textContent = "🚀 Process with Kiro";
     processBtn.disabled = false;
+    processBtn.dataset.action = "process";
   } else if (meeting.status === "processing") {
     processBtn.style.display = "block";
     processBtn.textContent = "⏳ Processing...";
+    processBtn.disabled = true;
+  } else if (meeting.status === "needs_transcription" || meeting.status === "failed") {
+    processBtn.style.display = "block";
+    processBtn.textContent = "🔄 Transcribe Audio";
+    processBtn.disabled = false;
+    processBtn.dataset.action = "transcribe";
+  } else if (meeting.status === "transcribing") {
+    processBtn.style.display = "block";
+    processBtn.textContent = "⏳ Transcribing...";
     processBtn.disabled = true;
   } else {
     processBtn.style.display = "none";
@@ -414,18 +427,47 @@ backBtn.addEventListener("click", () => {
 });
 
 processBtn.addEventListener("click", async () => {
-  processBtn.disabled = true;
-  processBtn.textContent = "⏳ Sending to Kiro...";
+  const meetingId = parseInt(processBtn.dataset.meetingId, 10);
+  if (isNaN(meetingId)) return;
 
-  const resp = await sendMessage({ action: "processMeeting", meetingId: parseInt(detailTitle.dataset.meetingId || processBtn.dataset.meetingId) });
+  const action = processBtn.dataset.action;
 
-  if (resp && resp.error) {
-    alert(resp.error);
-    processBtn.disabled = false;
-    processBtn.textContent = "🚀 Process with Kiro";
+  if (action === "transcribe") {
+    // Trigger transcription via /recover endpoint
+    processBtn.disabled = true;
+    processBtn.textContent = "⏳ Transcribing...";
+
+    try {
+      const resp = await fetch(`${BACKEND_API_URL}/meetings/${meetingId}/recover`, { method: "POST" });
+      const data = await resp.json();
+      if (data.ok) {
+        // Reload the meeting detail
+        openMeetingDetail(meetingId);
+      } else {
+        alert(data.error || "Transcription failed");
+        processBtn.disabled = false;
+        processBtn.textContent = "🔄 Transcribe Audio";
+      }
+    } catch (err) {
+      alert("Backend error: " + err.message);
+      processBtn.disabled = false;
+      processBtn.textContent = "🔄 Transcribe Audio";
+    }
   } else {
-    processBtn.textContent = "⏳ Processing...";
-    pollForResult();
+    // Process with Kiro
+    processBtn.disabled = true;
+    processBtn.textContent = "⏳ Sending to Kiro...";
+
+    const resp = await sendMessage({ action: "processMeeting", meetingId });
+
+    if (resp && resp.error) {
+      alert(resp.error);
+      processBtn.disabled = false;
+      processBtn.textContent = "🚀 Process with Kiro";
+    } else {
+      processBtn.textContent = "⏳ Processing...";
+      pollForResult();
+    }
   }
 });
 

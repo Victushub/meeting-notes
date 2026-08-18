@@ -281,7 +281,7 @@ async def websocket_record(websocket: WebSocket):
                     try:
                         transcript = await asyncio.wait_for(
                             transcribe_from_file(wav_path),
-                            timeout=600,
+                            timeout=1800,
                         )
                     except asyncio.TimeoutError:
                         print(f"[ws] Transcription timed out for meeting {meeting_id}")
@@ -498,7 +498,7 @@ async def transcribe_pending():
     try:
         transcript = await asyncio.wait_for(
             transcribe_from_file(wav_path),
-            timeout=600,
+            timeout=1800,
         )
     except asyncio.TimeoutError:
         print(f"[transcribe-pending] Timeout for meeting {meeting_id}")
